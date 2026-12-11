@@ -218,17 +218,68 @@ The HETIC PRD weights business/time saved (25%), human judgment (20%), agent rel
 ## Repository layout
 
 ```text
-src/                     React app, API client/types, light UI
-server.mjs               HTTP server and built frontend
-server/api.mjs           Owner-scoped API, queue, auth, memo, audit
-server/db.mjs            SQLite schema, migrations, cleanup
-server/analysis.mjs      Parsing, redaction, quote checks, scoring
-server/email.mjs         Optional SMTP magic-link delivery
-tests/                   Deterministic analysis tests
-scripts/                 Development launcher and provider policy check
-docs/                    Architecture, evaluation, AI disclosure, rubric map
-docs/images/             Product screenshots using synthetic sample data
-.github/workflows/       CI, provider policy, secret scanning, CodeQL
+plumbline/
+├── .github/                  # CI, CodeQL, Dependabot, issue and PR templates
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.yml
+│   │   └── config.yml
+│   ├── workflows/
+│   │   ├── ci.yml
+│   │   └── codeql.yml
+│   ├── dependabot.yml
+│   └── pull_request_template.md
+├── docs/                     # Architecture, evaluation, AI disclosure, rubric, screenshots
+│   ├── images/
+│   │   ├── architecture.svg
+│   │   ├── decision-memo.png
+│   │   ├── evidence-ledger.png
+│   │   ├── hypotheses.png
+│   │   ├── interviews.png
+│   │   ├── landing.png
+│   │   ├── overview.png
+│   │   └── settings.png
+│   ├── ai-disclosure.md
+│   ├── architecture.md
+│   ├── demo-script.md
+│   ├── deployment.md
+│   ├── evaluation.md
+│   └── rubric-map.md
+├── public/                   # Static favicon
+│   └── favicon.svg
+├── scripts/                  # Dev launcher and provider policy check
+│   ├── check-providers.mjs
+│   └── dev.mjs
+├── server/                   # Node API, SQLite storage, analysis, optional SMTP
+│   ├── analysis.mjs
+│   ├── api.mjs
+│   ├── db.mjs
+│   ├── email.mjs
+│   └── env.mjs
+├── src/                      # React UI, typed API client, styles
+│   ├── api.ts
+│   ├── App.tsx
+│   ├── main.tsx
+│   └── styles.css
+├── tests/                    # Deterministic analysis and API-flow tests
+│   ├── analysis.test.mjs
+│   └── api-flow.test.mjs
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── CHANGELOG.md
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── compose.yaml
+├── Dockerfile
+├── index.html
+├── package-lock.json
+├── package.json
+├── PRIVACY.md
+├── README.md
+├── SECURITY.md
+├── server.mjs                # HTTP server and built frontend
+├── tsconfig.json
+└── vite.config.ts
 ```
 
 ## Contributing
