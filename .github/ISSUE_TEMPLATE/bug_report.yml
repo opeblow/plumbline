@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible product or documentation problem.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include real interview transcripts, personal data, API keys, or account tokens.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened? Include a short synthetic example if useful.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and environment
+      placeholder: Commit, operating system, Node.js version, browser
+    validations:
+      required: true
