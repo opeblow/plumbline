@@ -1,0 +1,10 @@
+node_modules
+dist
+data
+.npm-cache
+.git
+.env
+.env.*
+!.env.example
+*.log
+docs/images/*.png
