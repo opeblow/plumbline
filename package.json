@@ -5,6 +5,6 @@
   "type": "module",
   "engines": { "node": ">=22.13.0" },
   "scripts": { "dev": "node scripts/dev.mjs", "api": "node server.mjs", "build": "tsc --noEmit && vite build", "start": "npm run build && node server.mjs", "preview": "vite preview", "test": "node --test", "check:providers": "node scripts/check-providers.mjs", "verify": "npm run check:providers && npm test && npm run build" },
-  "dependencies": { "lucide-react": "^0.468.0", "nodemailer": "^10.6.6", "react": "^18.3.1", "react-dom": "^18.3.1", "vite": "^6.0.0" },
+  "dependencies": { "lucide-react": "^0.468.0", "nodemailer": "^10.6.6", "react": "^18.3.1", "react-dom": "^18.3.1", "vite": "^8.4.2" },
   "devDependencies": { "@types/react": "^18.3.18", "@types/react-dom": "^18.3.5", "@vitejs/plugin-react": "^4.3.4", "typescript": "^5.7.2" }
 }
