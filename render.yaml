@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: plumbline
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "8787"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: PLUMBLINE_DB
+        value: /app/data/plumbline.sqlite
+      - key: DEMO_GROQ_LIMIT_PER_HOUR
+        value: "12"
+      - key: DEMO_GROQ_DAILY_CAP
+        value: "60"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: APP_ORIGIN
+        sync: false

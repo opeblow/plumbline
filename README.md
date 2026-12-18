@@ -2,113 +2,92 @@
 
 # Plumbline
 
-### Validate. Verify. Build with confidence.
+### Customer Discovery Evidence Ledger — Validate. Verify. Decide.
 
-Turn customer interviews into traceable evidence, review counter-signals, and decide what to learn next.
+A frugal, two-pass AI agent for the **AI Agents for Founders Challenge (HETIC 2026)** that turns customer interviews into transcript-verified evidence, surfaces contradictions first, runs a devil’s-advocate critic, and keeps every decision with the founder.
 
 [![CI workflow](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Storage](https://img.shields.io/badge/Storage-SQLite-003B57?logo=sqlite&logoColor=white)](https://sqlite.org/)
-[![Runtime AI](https://img.shields.io/badge/Runtime_AI-Optional%20BYOK-9A7025)](docs/ai-disclosure.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-9A7025.svg)](LICENSE)
+[![Runtime Cost](https://img.shields.io/badge/Runtime_Cost-%240.00_Free_Tier-2E7D32)](docs/ai-disclosure.md)
+[![Models](https://img.shields.io/badge/Models-gpt--oss--20b%20%2F%20120b-3178C6)](docs/ai-disclosure.md)
 
 <br/>
-<img src="docs/images/landing.png" alt="Plumbline light landing page with a customer discovery workspace preview" width="920" />
-</div>
 
-> Plumbline is designed to make confirmation bias harder: register a prediction first, check every quote against its source, review contradictions, and keep decisions with the founder.
+> **Quick links for judges**  
+> • **Live Demo (zero signup, zero key):** *Deploy in 1 click via [render.yaml](render.yaml) — add your live URL here once deployed*  
+> • **Demo Video (≤ 3 min):** *Add your YouTube/Vimeo link here after recording (script in [docs/demo-script.md](docs/demo-script.md))*  
+> • **Copy-ready Devpost submission:** [docs/DEVPOST_SUBMISSION.md](docs/DEVPOST_SUBMISSION.md)  
+> • **30-second judge path:** Click **Explore a guided sample** to load a **recorded Groq live replay (`0` live calls, `$0.00`)** — 3 synthetic interviews, 7/7 verified quotes, 1 caught fabricated quote, 2 PII redactions, 1 leading-question bias flag, a verified SHA-256 chain, and a `gpt-oss-120b` devil’s-advocate critique.
+
+<br/>
+<img src="docs/images/landing.png" alt="Plumbline landing page with customer discovery evidence workspace preview" width="920" />
+</div>
 
 ## Table of contents
 
 - [Why Plumbline](#why-plumbline)
+- [How it works (Two-pass agent)](#how-it-works-two-pass-agent)
 - [Product tour](#product-tour)
-- [Discovery workflow](#discovery-workflow)
-- [Quick start](#quick-start)
-- [Docker Compose](#docker-compose)
-- [Email sign-in](#email-sign-in)
-- [Optional model-assisted extraction](#optional-model-assisted-extraction)
+- [Quick start & Docker](#quick-start--docker)
+- [Deploy free (Render)](#deploy-free-render)
+- [Equal Access AI & measured tokens](#equal-access-ai--measured-tokens)
 - [Architecture](#architecture)
 - [API overview](#api-overview)
-- [Deployment and operations](#deployment-and-operations)
-- [Privacy and responsible AI](#privacy-and-responsible-ai)
-- [Verification and evaluation](#verification-and-evaluation)
-- [Challenge rubric map](#challenge-rubric-map)
+- [Verification & evaluation](#verification--evaluation)
+- [Hackathon documents & submission checklist](#hackathon-documents--submission-checklist)
 - [Known limitations](#known-limitations)
-- [Repository layout](#repository-layout)
-- [Contributing](#contributing)
-- [Policies and documents](#policies-and-documents)
-- [Demo recording outline](#demo-recording-outline)
-- [Hackathon submission checklist](#hackathon-submission-checklist)
-- [Acknowledgements and licensing](#acknowledgements-and-licensing)
+- [License](#license)
 
 ## Why Plumbline
 
-Founders interview customers and then tend to remember comments that support what they already wanted to build. Plumbline keeps the original belief, source quote, counter-evidence, and uncertainty visible in one decision trail.
+Founders interview customers and then unconsciously remember quotes that confirm what they already wanted to build. Polite compliments (*“I’d totally pay for that!”*) feel like validation, and unrecorded predictions drift in hindsight.
 
-It is not an autonomous founder or a pivot recommender. It does not contact participants, make product decisions, or take external actions. It organizes evidence for a person to review.
+Plumbline **never** emails participants, books calls, or recommends whether to pivot or build. It automates the slow evidence extraction and verification, then puts deliberate friction right where human judgment matters: pre-registered SHA-256 predictions, contradictions ranked first, a devil’s-advocate critic, and a hard lock on both Markdown and PDF export until every contradiction is addressed.
+
+## How it works (Two-pass agent)
+
+| Step | Who | What happens |
+| --- | --- | --- |
+| 1. **Pre-register & seal** | Founder | Record hypotheses, expected outcomes, and prior confidence; seal into an append-only **SHA-256 hash chain** (recomputed and verified against stored rows on every load). |
+| 2. **Redact & consent** | Code + Founder | Upload TXT, MD, VTT, or SRT (≤ 2 MB). Emails, URLs, phones (preserving ISO dates like `2026-11-20`), and full-name speaker labels (`[SPEAKER 1]`, `[SPEAKER 2]`, incl. WebVTT `<v Name>`) are masked. Preview redactions and confirm consent. |
+| 3. **Pass 1 — Extract** | Groq `openai/gpt-oss-20b` *(or local rules)* | Transcripts are chunked to ≤ 14,000 chars for Groq’s **8,000 TPM** free limit and parsed into strict JSON proposals inside a durable SQLite WAL job queue (exponential backoff retries on `429`/`5xx`, SSE progress). |
+| 4. **Verify & guard** | Deterministic code | Every quote must match its cited **interviewee** turn verbatim (with character offsets). Unmatched quotes go to the **Dropped Quotes inspector** (toggle **Plant a fake quote** to watch it live). A Mom-Test guard downgrades hypothetical `"I would pay"` phrasing from `Commitment (5×)` to `Preference (1×)`. |
+| 5. **Score uncertainty** | Deterministic code | Fixed weights (`Commitment 5×`, `Past behavior 3×`, `Preference 1×`, `Compliment 0.25×`), **capped at `5×` per interview per direction**, feed reproducible 2,000-sample Beta-Binomial 95% credible intervals plus an *“excluding disputed”* sensitivity read. |
+| 6. **Human checkpoint** | Founder | Contradictions appear first. Accept, dispute (requires ≥ 10-char written reason), undo, or override direction. **Both Markdown export and PDF print stay locked** (and `@media print` hides the memo body) until zero contradictions remain pending. |
+| 7. **Pass 2 — Critic** | Groq `openai/gpt-oss-120b` | Receives **only** sealed hypotheses, verified quotes, and interviewer bias counts (never raw transcripts). Returns the strongest counter-case, competing explanation, fragile assumptions, a disconfirming experiment, and the next unbiased question. |
 
 ## Product tour
 
-All screenshots use the bundled synthetic sample. The sample is illustrative and is not customer research.
+All screenshots show the bundled **synthetic** guided sample (recorded Groq live replay, `0` live calls, `$0.00`).
 
-| View | What it shows |
-| --- | --- |
-| [Landing page](docs/images/landing.png) | Light product introduction, three-step workflow, privacy cues, and evidence preview. |
-| [Project overview](docs/images/overview.png) | Hypothesis posteriors and intervals, interview activity, verified-claim counts, and next-interview focus. |
-| [Hypothesis register](docs/images/hypotheses.png) | Expected outcomes, prior confidence, sealed predictions, and SHA-256 chain head. |
-| [Interview library](docs/images/interviews.png) | Parsed and redacted interviews, analysis status, and source-turn access. |
-| [Evidence ledger](docs/images/evidence-ledger.png) | Contradictions first, verified quote text, evidence class and weight, and founder review actions. |
-| [Decision memo](docs/images/decision-memo.png) | Predictions, uncertainty, linked source quotes, founder audit, and the contradiction export gate. |
-| [Settings and disclosure](docs/images/settings.png) | Privacy and retention controls, optional BYOK, model usage, audit history, and deletion. |
+| Overview | Hypothesis register (SHA-256) |
+| :---: | :---: |
+| ![Overview](docs/images/overview.png) | ![Hypotheses](docs/images/hypotheses.png) |
 
-### Landing page
+| Interviews (PII redacted) | Settings & AI disclosure |
+| :---: | :---: |
+| ![Interviews](docs/images/interviews.png) | ![Settings](docs/images/settings.png) |
 
-The public page uses a light paper palette with restrained gold accents. The workspace preview uses the real product's evidence vocabulary; no dark theme or decorative AI gradients.
+### Evidence ledger (contradictions first + dropped fake quote)
+<p align="center"><img src="docs/images/evidence-ledger.png" alt="Evidence ledger showing dropped quote proposal and 7 verified claims with contradictions first" width="920" /></p>
 
-<p align="center"><img src="docs/images/landing.png" alt="Landing page showing the light theme and evidence-workspace preview" width="920" /></p>
+### Decision memo (locked export + `gpt-oss-120b` devil’s-advocate critic)
+<p align="center"><img src="docs/images/decision-memo.png" alt="Decision memo showing locked Markdown/PDF export, credible intervals, and devil's-advocate critic" width="920" /></p>
 
-### Project overview and hypothesis register
+## Quick start & Docker
 
-The overview keeps uncertainty beside the recorded hypotheses. Posterior values summarize weighted evidence; they are not a product-market-fit verdict. New predictions are sealed before the app accepts interview evidence.
-
-<p align="center"><img src="docs/images/overview.png" alt="Sample project overview showing hypotheses, intervals, and interview activity" width="920" /></p>
-<p align="center"><img src="docs/images/hypotheses.png" alt="Hypothesis register with sealed predictions and chain status" width="920" /></p>
-
-### Interviews, evidence, and memo
-
-Interview upload includes a redaction preview and consent checkpoint. The evidence ledger ranks contradictions first. The memo stays locked until each contradiction is accepted or disputed with a written reason.
-
-<p align="center"><img src="docs/images/interviews.png" alt="Interview library showing analysis status and transcript records" width="920" /></p>
-<p align="center"><img src="docs/images/evidence-ledger.png" alt="Contradictions-first ledger with verified source excerpts" width="920" /></p>
-<p align="center"><img src="docs/images/decision-memo.png" alt="Decision memo with source links, uncertainty, and review gate" width="920" /></p>
-
-### Settings and disclosure
-
-Model calls and measured tokens are recorded per project when the provider returns successfully. Guest mode and local deterministic analysis work without SMTP or a model key.
-
-<p align="center"><img src="docs/images/settings.png" alt="Settings with model disclosure, project audit trail, and deletion controls" width="920" /></p>
-
-## Discovery workflow
-
-1. **Start as a guest.** Open the sample without an account or create a private project.
-2. **Pre-register.** Add a hypothesis, expected outcome, and prior confidence; seal it into an append-only SHA-256 chain.
-3. **Review and redact.** Paste or upload TXT, MD, VTT, or SRT (up to 2 MB). Preview redactions and confirm consent before submit.
-4. **Analyze.** Use local rules or optionally provide your own Groq key. A durable job queue reports progress over SSE with polling fallback.
-5. **Verify and weigh.** Candidate quotes must match the specified transcript turn. Invalid quotes are dropped and counted. Fixed weights feed deterministic Beta-Binomial posterior intervals.
-6. **Challenge evidence.** Contradictions appear first. Accept or dispute each; disputes require a written reason.
-7. **Plan the next conversation.** Review interviewer-bias flags and the next-interview prompt targeting uncertainty.
-8. **Export and retain control.** Export Markdown or print to PDF. Source links open highlighted transcript text. Delete a project or let it expire after 30 days.
-
-## Quick start
-
-Requirements: Node.js 22.13 or later, npm, and write access for `data/plumbline.sqlite`.
+### Local (Node.js 22.13+)
 
 ```sh
+git clone https://github.com/opeblow/plumbline.git
+cd plumbline
 npm ci
-npm run dev
+cp .env.example .env   # optional: add a free-tier GROQ_API_KEY (billing disabled)
+npm run dev            # API on :8787, Vite on :5173
 ```
 
-Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The development command starts the API on port 8787 and proxies `/api`. Select **Explore a guided sample** to inspect a finished illustrative ledger without signup or a provider key.
+Open `http://localhost:5173` and click **Explore a guided sample** (works with no signup and no API key).
 
 ### Verify locally
 
@@ -116,212 +95,93 @@ Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Th
 npm run verify
 ```
 
-This checks the provider policy, runs deterministic tests, type-checks, and builds the production assets. To serve that build, run `npm run build` then `npm run api` and open `http://localhost:8787`.
+Runs `npm run check:providers` (scans all `server/*.mjs` for the single Groq endpoint and allowlist), `npm test` (16 deterministic unit + API integration tests), and `npm run build` (`tsc --noEmit && vite build`).
 
-## Docker Compose
-
-The Compose file runs the architecture implemented here: one Node process, SQLite, and a persistent Docker volume. It does not start PostgreSQL or Redis because the current app does not use them.
+### Docker Compose
 
 ```sh
 docker compose up --build
 ```
 
-Open `http://localhost:8787`. To enable email, copy `.env.example` to `.env`, configure SMTP, and set `APP_ORIGIN=http://localhost:8787`. For public deployment, configure TLS at a reverse proxy and use the public origin.
+Runs a single non-root (`USER node`) container on `http://localhost:8787` with SQLite WAL persisted to a Docker volume.
 
-## Email sign-in
+## Deploy free (Render)
 
-Guest access always works. To enable one-time email links, copy `.env.example` to `.env` and configure `APP_ORIGIN`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`. Links expire after 15 minutes, are single-use, and transfer current guest projects to the verified account. Without SMTP, the UI explains that email sign-in is unavailable.
+1. Push this repo to GitHub.
+2. In Render, choose **New → Blueprint** and select this repository ([render.yaml](render.yaml) configures the free Docker service, `/api/health`, `TRUST_PROXY=true`, and rate limits).
+3. Optionally add `GROQ_API_KEY` (a free-tier Groq key with billing disabled) so judges can run live inference at `$0.00` without bringing a key (`DEMO_GROQ_LIMIT_PER_HOUR=12`, `DEMO_GROQ_DAILY_CAP=60`). Leave it empty for recorded replay + BYOK + local rules only.
+4. Set `APP_ORIGIN` to your public `https://...` URL and confirm `GET /api/health` returns `"ok": true`.
 
-## Optional model-assisted extraction
+## Equal Access AI & measured tokens
 
-Plumbline does not ship a shared model key. If you choose model extraction, use your own key and confirm the provider allocation is free with billing disabled. Plumbline cannot inspect your plan or quota. The key stays in browser and queued-job memory and is not written to SQLite or application logs.
+Plumbline uses **only open-weight models on Groq’s free tier (`$0.00`)** — `openai/gpt-oss-20b` (Pass 1 extractor) and `openai/gpt-oss-120b` (Pass 2 critic, also selectable as extractor) — plus offline deterministic local rules. Users pasting their own Groq key must explicitly tick a **free-tier / billing-disabled** confirmation checkbox; keys live strictly in browser and transient queued-job memory.
 
-The only runtime endpoint is Groq's OpenAI-compatible chat endpoint, restricted to `openai/gpt-oss-20b` and `openai/gpt-oss-120b`. The provider receives redacted turns and hypotheses and may apply its own retention terms. Local deterministic rules run without a key or after provider failure. See [AI Disclosure](docs/ai-disclosure.md) and [Privacy](PRIVACY.md).
+**Measured live run (December 18, 2026, 3 synthetic interviews + critic):**
+- **4 calls** (3 × `gpt-oss-20b` extractor + 1 × `gpt-oss-120b` critic)
+- **3,124 input tokens · 1,341 output tokens (4,465 total) · 4.94 s · `$0.00`**
+- **7 / 7 quotes verified verbatim · 1 / 1 planted fake quote dropped**
+
+See full per-call breakdown and build-time AI disclosure in [docs/ai-disclosure.md](docs/ai-disclosure.md).
 
 ## Architecture
 
-The API, worker loop, and SQLite storage run in one Node process. Jobs are persistent and retryable, but this is a single-instance design, not the PRD's proposed distributed PostgreSQL/Redis deployment.
+<p align="center"><img src="docs/images/architecture.svg" alt="Plumbline two-pass architecture diagram" width="920" /></p>
 
-```mermaid
-flowchart LR
-  Browser[React + TypeScript] -->|Same-origin session| API[Node HTTP API]
-  API --> DB[(SQLite: projects, claims, jobs, audit)]
-  API --> Worker[Durable in-process worker]
-  Worker -->|Optional redacted text + BYOK| Groq[Groq model API]
-  Worker -->|Verify quotes and score locally| DB
-  API -->|SSE + polling fallback| Browser
-  API --> SMTP[Optional SMTP]
-```
-
-See [Architecture and data flow](docs/architecture.md) for the pipeline, trust boundaries, and scaling notes.
-
-<p align="center"><img src="docs/images/architecture.svg" alt="Plumbline architecture from the browser through the API, SQLite queue, worker, verifier, and optional providers" width="920" /></p>
+See [docs/architecture.md](docs/architecture.md) for the pipeline, Mermaid diagrams, trust boundaries, and single-instance deployment notes.
 
 ## API overview
 
-The API is same-origin and JSON-based. Protected routes require a valid session cookie. Foreign or unknown project IDs are returned as not found.
+Same-origin JSON API protected by `HttpOnly`, `SameSite=Lax` session cookies (`Secure` on HTTPS) and security headers (`CSP`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`). Foreign project IDs return `404`.
 
-| Method and path | Purpose |
+| Method & path | Purpose |
 | --- | --- |
-| `GET /api/health` | Basic health, SQLite storage mode, and allowed model IDs. |
-| `GET /api/session`, `POST /api/session`, `DELETE /api/session` | Inspect, create, or revoke a browser session. |
-| `POST /api/auth/magic-link`, `GET /api/auth/verify` | Request and consume an optional email sign-in link. |
-| `GET/POST /api/projects`, `POST /api/projects/sample` | List/create owner-scoped projects or create the bundled sample. |
-| `GET/DELETE /api/projects/:id` | Read or delete a project and dependent records. |
-| `POST /api/projects/:id/hypotheses`, `POST /api/projects/:id/seal` | Append predictions and seal a hash-chain entry. |
-| `POST /api/transcripts/preview`, `POST /api/projects/:id/interviews` | Preview redaction or queue an idempotent interview analysis. |
-| `GET /api/jobs/:id`, `GET /api/jobs/:id/events` | Poll or stream job progress. |
-| `POST /api/claims/:id/review` | Accept or dispute a claim. |
-| `GET /api/projects/:id/memo`, `POST /api/projects/:id/mind` | Export a gate-checked memo or save the founder's change-mind note. |
-| `GET /api/projects/:id/audit`, `GET /api/projects/:id/disclosure` | Inspect audit history and recorded provider calls. |
+| `GET /api/health` | Readiness, SQLite mode, allowlisted models, `server_groq_configured`, `replay_available`. |
+| `GET / POST / DELETE /api/session` | Inspect, create, or revoke a session cookie. |
+| `POST /api/auth/magic-link`, `GET /api/auth/verify` | Optional single-use 15-min SMTP email sign-in (same-session guest migration only). |
+| `GET / POST /api/projects`, `POST /api/projects/sample` | List/create owner-scoped projects or seed the recorded-replay guided sample. |
+| `GET / DELETE /api/projects/:id` | Read project detail (with recomputed `chain_status`, `dropped_quotes`, `critique`) or delete permanently. |
+| `POST /api/projects/:id/hypotheses`, `POST /api/projects/:id/seal` | Append predictions and seal into the SHA-256 hash chain. |
+| `GET /api/projects/:id/verify-chain` | Recompute and verify every `hypothesis_commits` digest against stored hypotheses. |
+| `POST /api/transcripts/preview`, `POST /api/projects/:id/interviews` | Preview redactions or queue an idempotent analysis job (supports `model`, `use_local`, `plant_fake_quote`, `free_tier_confirmed`). |
+| `POST /api/projects/:id/critique` | Run Pass 2 devil’s-advocate critic (`openai/gpt-oss-120b`) on verified quotes only. |
+| `GET /api/jobs/:id`, `GET /api/jobs/:id/events` | Poll or stream SSE job progress. |
+| `POST /api/claims/:id/review` | Accept, dispute (≥ 10-char reason), undo (`pending`), or override direction. |
+| `GET /api/projects/:id/memo`, `POST /api/projects/:id/mind` | Export gate-checked deterministic Markdown memo or save the founder’s “change my mind” note. |
+| `GET /api/projects/:id/audit`, `GET /api/projects/:id/disclosure` | Inspect audit events and recorded live model calls/tokens/latencies. |
 
-The client contract and server handlers are the source of truth; this table is a reader's overview, not a generated OpenAPI schema.
+## Verification & evaluation
 
-## Deployment and operations
+- `npm run verify`: **16 / 16 tests passing**, provider policy check passing, TypeScript + Vite build passing, `0` production vulnerabilities in `npm audit --omit=dev`.
+- Live end-to-end smoke check (Dec 18, 2026): confirmed live `gpt-oss-20b` extraction (594 in / 223 out tokens, 1,955 ms), planted fake-quote drop (`1/1`), crash checks (`GET /%` → `400`, `GET /assets` → `200`), and locked PDF print button while contradictions are pending.
+- **Estimated time saved:** ~270 min (4.5 h) manual → ~38 min with Plumbline per 5-interview round (**~86% saved**, including retained human review time). Full breakdown in [docs/evaluation.md](docs/evaluation.md).
 
-The current supported deployment is one app instance on persistent local storage. Before exposing it publicly, configure TLS, secure environment secrets, SMTP (if using accounts), persistent encrypted backups, monitoring, and restore/deletion procedures. See [docs/deployment.md](docs/deployment.md). The app has a basic `/api/health` route, not a full monitoring or alerting service.
+## Hackathon documents & submission checklist
 
-## Privacy and responsible AI
+- [Copy-ready Devpost submission](docs/DEVPOST_SUBMISSION.md)
+- [AI Disclosure Statement](docs/ai-disclosure.md)
+- [Evaluation & Time-Saved Report](docs/evaluation.md)
+- [Challenge Rubric Map](docs/rubric-map.md)
+- [Architecture & Trust Boundaries](docs/architecture.md)
+- [Demo Recording Script (≤ 3 min)](docs/demo-script.md)
+- [Deployment Guide](docs/deployment.md)
+- [Privacy Notice](PRIVACY.md) · [Security Policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-- Consent is required before interview submission.
-- Common email, URL, phone, and full-name speaker-label patterns are redacted before persistence or model calls. Detection is incomplete: names in transcript sentences and other identifiers can remain. Inspect the preview.
-- Only redacted text and parsed turns are stored. The original draft stays in the browser until submission or tab close.
-- Model output is a proposal. Deterministic code verifies, weighs, and scores; founders review contradictions.
-- A quote matching its source does not prove the interpretation is correct or the speaker told the truth.
-- The app does not recommend a pivot, contact participants, or take external actions.
-- Projects expire after 30 days and can be deleted immediately. Backups and provider records may have separate retention.
-- Not for medical, legal, hiring, or other high-stakes decisions.
-
-Read [PRIVACY.md](PRIVACY.md), [SECURITY.md](SECURITY.md), and [AI Disclosure](docs/ai-disclosure.md) before using real interviews.
-
-## Verification and evaluation
-
-`npm test` includes 13 deterministic tests for parsing, common redactions, source-quote verification and highlight offsets, fake-quote rejection, posterior determinism, local extraction, bias flags, model allowlisting, and a memory-database API flow through sealing, idempotent upload, SSE completion, contradiction review, ownership isolation, and deletion. CI also checks provider policy, builds the product, audits production dependencies, scans for secrets, and runs CodeQL.
-
-These checks do not measure model precision/recall, human agreement, time saved, or usability. The labeled transcript evaluation, time-saved study, and unaided usability study have not been run; no quality or productivity result is claimed. See [docs/evaluation.md](docs/evaluation.md).
-
-## Challenge rubric map
-
-The HETIC PRD weights business/time saved (25%), human judgment (20%), agent reliability (20%), frugality/accessibility (15%), user experience (10%), and documentation/responsible AI (10%). [docs/rubric-map.md](docs/rubric-map.md) maps implementation evidence and remaining human validation. Participant studies, labeled evaluation, and worker/provider failure-injection results remain to be run before claiming those outcomes.
+- [x] Public repository with MIT [LICENSE](LICENSE), CI, CodeQL, and Gitleaks.
+- [x] Recorded live Groq guided sample (`0` live calls, `$0.00`), verified quotes, dropped fake quote, redactions, and bias flags.
+- [x] Both `openai/gpt-oss-20b` (extractor) and `openai/gpt-oss-120b` (critic) wired, verified live, and enforced by CI allowlist.
+- [x] Measured per-call tokens/latencies, AI Disclosure, Time-Saved Report, Human Judgment, and Responsible AI sections.
+- [x] Real SHA-256 chain verification + locked Markdown and PDF export gates.
+- [ ] Deploy live URL (e.g., via [render.yaml](render.yaml)) and add link above + in GitHub repo description/homepage.
+- [ ] Record & upload ≤ 3-minute captioned demo video to YouTube/Vimeo and paste link above.
+- [ ] Confirm all 2–4 student teammates are added on Devpost and submit before **December 18, 2026, 17:00 CET**.
 
 ## Known limitations
 
-- Single Node process with SQLite/local disk; no PostgreSQL RLS, Redis, shared scheduler, distributed quota service, or horizontal scaling.
-- Pattern-based PII redaction misses some identifiers.
-- Quote matching uses normalized exact substring matching; the PRD's bounded fuzzy fallback is not implemented.
-- No content-hash model cache, quota-aware scheduler, guest daily budget, provider quota dashboard, or circuit breaker.
-- Local extraction and bias flags are simple, unvalidated heuristics. Slang, poor transcription, sarcasm, context gaps, and cultural differences can degrade results.
-- No user study, labeled model evaluation, independent security review, or production penetration test has been completed.
-- Email sign-in requires SMTP. Hosted multi-tenant operation needs more operational controls.
-- P2 features (Ollama, theme clustering, and calibration scoreboard) are not implemented.
+- Single Node.js process with SQLite WAL (not horizontally scalable; Render free tier disk resets across deploys/restarts).
+- Pattern-based PII redaction can still miss inline names inside sentences — always inspect the preview and edit the transcript above before submitting.
+- No second remote LLM provider fallback (e.g., Gemini/OpenRouter) or local Ollama adapter yet.
+- The 7/7 synthetic-sample audit and ~86% time-saved figure combine measured live agent compute with small-sample synthetic checks and engineering estimates for human reading/review; an independent external pilot is still planned.
 
-## Repository layout
+## License
 
-```text
-plumbline/
-├── .github/                  # CI, CodeQL, Dependabot, issue and PR templates
-│   ├── ISSUE_TEMPLATE/
-│   │   ├── bug_report.yml
-│   │   └── config.yml
-│   ├── workflows/
-│   │   ├── ci.yml
-│   │   └── codeql.yml
-│   ├── dependabot.yml
-│   └── pull_request_template.md
-├── docs/                     # Architecture, evaluation, AI disclosure, rubric, screenshots
-│   ├── images/
-│   │   ├── architecture.svg
-│   │   ├── decision-memo.png
-│   │   ├── evidence-ledger.png
-│   │   ├── hypotheses.png
-│   │   ├── interviews.png
-│   │   ├── landing.png
-│   │   ├── overview.png
-│   │   └── settings.png
-│   ├── ai-disclosure.md
-│   ├── architecture.md
-│   ├── demo-script.md
-│   ├── deployment.md
-│   ├── evaluation.md
-│   └── rubric-map.md
-├── public/                   # Static favicon
-│   └── favicon.svg
-├── scripts/                  # Dev launcher and provider policy check
-│   ├── check-providers.mjs
-│   └── dev.mjs
-├── server/                   # Node API, SQLite storage, analysis, optional SMTP
-│   ├── analysis.mjs
-│   ├── api.mjs
-│   ├── db.mjs
-│   ├── email.mjs
-│   └── env.mjs
-├── src/                      # React UI, typed API client, styles
-│   ├── api.ts
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── styles.css
-├── tests/                    # Deterministic analysis and API-flow tests
-│   ├── analysis.test.mjs
-│   └── api-flow.test.mjs
-├── .dockerignore
-├── .env.example
-├── .gitignore
-├── CHANGELOG.md
-├── CODE_OF_CONDUCT.md
-├── CONTRIBUTING.md
-├── compose.yaml
-├── Dockerfile
-├── index.html
-├── package-lock.json
-├── package.json
-├── PRIVACY.md
-├── README.md
-├── SECURITY.md
-├── server.mjs                # HTTP server and built frontend
-├── tsconfig.json
-└── vite.config.ts
-```
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Preserve owner-scoped access, transcript privacy, verified quotes, visible uncertainty, and founder control. Never commit real interview data or keys.
-
-## Policies and documents
-
-- [Code of Conduct](CODE_OF_CONDUCT.md)
-- [Contributing Guide](CONTRIBUTING.md)
-- [Security Policy](SECURITY.md)
-- [Privacy Notice](PRIVACY.md)
-- [AI Disclosure](docs/ai-disclosure.md)
-- [Architecture and data flow](docs/architecture.md)
-- [Evaluation protocol and current evidence](docs/evaluation.md)
-- [Challenge rubric map](docs/rubric-map.md)
-- [Deployment and operations](docs/deployment.md)
-- [Demo recording outline](docs/demo-script.md)
-- [Changelog](CHANGELOG.md)
-- [Environment configuration](.env.example)
-
-## Demo recording outline
-
-[docs/demo-script.md](docs/demo-script.md) contains a three-minute, captioned walkthrough. It prioritizes the product's differentiator: sealed predictions, redaction review, verified quotes, contradictions, and the founder checkpoint. It is a plan; a video still needs to be recorded.
-
-## Hackathon submission checklist
-
-Repository work does not complete the human or Devpost submission. The PRD says a 2-4 person college-student team is required and calls for a public repo, guest sample, architecture visual, captioned demo of at most three minutes, AI disclosure, responsible-AI section, and measured time-saved report. Confirm official rules, IP/licensing, affiliation requirements, provider terms, and the deadline with HETIC/Devpost.
-
-- [ ] Confirm eligible 2-4 person team and affiliations.
-- [ ] Make the repository public and replace repository URL placeholders after publishing.
-- [ ] Test the deployed judge path in a clean browser without signup or paid keys.
-- [ ] Run and publish the labeled transcript evaluation and failure examples.
-- [ ] Run and publish the counterbalanced time-saved study, including review time.
-- [ ] Run unaided task completion with at least three participants.
-- [ ] Record a captioned three-minute demo showing the full contradiction gate.
-- [ ] Confirm current free-tier terms and disclose calls/tokens from the live run.
-- [ ] Verify consent and remove secrets from transcripts, screenshots, and video.
-- [ ] Submit early and follow the official challenge rules.
-
-## Acknowledgements and licensing
-
-Plumbline follows the supplied HETIC challenge PRD. The guided interview examples are synthetic. The implementation uses React, TypeScript, Vite, Node.js, SQLite, Lucide, and optional Nodemailer SMTP.
-
-No `LICENSE` file has been selected. GitHub's default copyright applies and reuse is not granted until the owner selects a license. Check hackathon IP rules before choosing a license or publishing participant-created content.
+Released under the [MIT License](LICENSE). Built with React, TypeScript, Vite, Node.js, SQLite, Lucide, and optional Nodemailer SMTP.

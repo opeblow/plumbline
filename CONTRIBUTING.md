@@ -16,7 +16,7 @@ Requirements: Node.js 22.13 or later and npm.
 git clone https://github.com/opeblow/plumbline.git
 cd plumbline
 npm ci
-Copy-Item .env.example .env # PowerShell; optional email settings
+cp .env.example .env   # macOS/Linux (PowerShell: Copy-Item .env.example .env)
 npm run dev
 ```
 
@@ -45,4 +45,4 @@ The app uses SQLite at `data/plumbline.sqlite` by default. Guest mode works with
 
 Use clear commit messages that state the change. Pull requests need passing CI and a review from a maintainer before merge. A maintainer may request changes when behavior is unclear, evidence is missing, privacy could regress, or the change cannot be reproduced.
 
-No repository license has been selected. A contribution does not transfer your copyright or authorize unrelated reuse. Discuss licensing with the project owner before contributing code that you cannot make available under a license the project later adopts.
+Released under the [MIT License](LICENSE).

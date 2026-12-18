@@ -1,72 +1,50 @@
-# Architecture and data flow
+# Architecture and Data Flow
 
-## Runtime architecture
+## Two-Pass Agent + Deterministic Verification
+
+Plumbline separates **probabilistic language work** from **verification, scoring, and gating**:
 
 ```mermaid
 flowchart LR
-  Browser[React browser app]
-  API[Node HTTP API]
-  Queue[SQLite durable job queue]
-  Worker[In-process worker loop]
-  SQLite[(SQLite database and WAL)]
-  SMTP[Optional SMTP provider]
-  Groq[Optional Groq open-weight model API]
-
-  Browser -->|Same-origin HTTP, session cookie| API
-  API --> SQLite
-  API -->|Insert idempotent job| Queue
-  Queue --> Worker
-  Worker -->|Read redacted transcript and sealed hypotheses| SQLite
-  Worker -->|Optional BYOK request| Groq
-  Worker -->|Verify quote and calculate score locally| SQLite
-  API -->|SSE progress plus polling fallback| Browser
-  API -->|One-time email link| SMTP
+  Browser[React + TypeScript] -->|Same-origin session| API[Node HTTP API + security headers]
+  API --> DB[(SQLite WAL: projects, turns, claims, dropped, jobs, audit)]
+  API -->|Idempotent job| Queue[Durable in-process worker + backoff retry]
+  Queue -->|Pass 1: redacted chunks ≤14K chars| Groq20[Groq Free: gpt-oss-20b]
+  Groq20 -->|Strict JSON proposals| Verifier[Deterministic quote verifier + Mom-Test guard]
+  Verifier -->|Matched verbatim| DB
+  Verifier -->|Unmatched / interviewer| Dropped[(dropped_quotes)]
+  Queue -->|Pass 2: verified quotes + priors only| Groq120[Groq Free: gpt-oss-120b Critic]
+  Groq120 -->|Counter-case & experiment| DB
+  API -->|SSE + polling-on-error| Browser
+  API -->|Optional| SMTP[Optional SMTP]
 ```
 
-## Interview pipeline
+## Interview Pipeline
 
 ```mermaid
 flowchart LR
-  A[Paste or text upload] --> B[Redaction preview]
-  B -->|Consent and submit| C[Parse speaker turns]
-  C --> D[Persist redacted transcript and idempotent job]
-  D --> E[Local evidence rules or optional Groq proposal]
-  E --> F[Exact normalized quote verifier]
-  F -->|Unverifiable proposals counted and discarded| G[Fixed evidence class weights]
-  G --> H[Deterministic Beta posterior and interval]
+  A[TXT / MD / VTT / SRT] --> B[Redaction preview + consent]
+  B --> C[Distinct speaker masks + WebVTT redaction]
+  C --> D[Persist redacted turns & idempotent job]
+  D --> E[Pass 1: gpt-oss-20b chunked / or local rules]
+  E --> F[Exact normalized quote verifier + offsets]
+  F -->|Dropped| X[Dropped-quotes inspector]
+  F -->|Verified| G[Mom-Test guard + fixed weights capped 5×/interview]
+  G --> H[Beta-Binomial posterior & 95% CI]
   H --> I[Contradictions first]
-  I --> J[Founder accepts or disputes]
-  J --> K[Decision memo and source highlights]
+  I --> J[Founder accepts / disputes w/ reason / overrides]
+  J --> K[Pass 2: gpt-oss-120b Devil's-Advocate critic]
+  K --> L[Gated Markdown & PDF decision memo]
 ```
 
-## Trust boundaries
+## Trust Boundaries
 
-1. **Browser to API:** session cookie authenticates a guest or account owner. Mutating routes are scoped to that owner. Transcript text is size-limited and validated before storage.
-2. **API to database:** SQLite is the source of truth for projects, sessions, hypotheses, interviews, claims, jobs, audit events, and provider-call accounting. Foreign keys cascade project deletion.
-3. **Worker to model provider:** optional model calls are made only by the worker, using the user's transient Groq key. The provider receives redacted text and hypothesis text. The model cannot invoke tools or perform actions.
-4. **Worker to decision surface:** proposed text is not stored as a claim unless the hypothesis is known and the quote verifier finds it in the specified source turn. Evidence weights and posterior math are computed in code.
-5. **API to email provider:** optional SMTP sends a single-use, 15-minute link. The raw token is not stored; only its SHA-256 digest is.
+1. **Browser → API:** Random `HttpOnly`, `SameSite=Lax` session cookie (`Secure` when HTTPS/`x-forwarded-proto: https`); all routes are owner-scoped (foreign IDs return `404`). Security headers (`CSP`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`) are sent on every response.
+2. **Pre-registration integrity:** Hypotheses lock into an append-only `hypothesis_commits` SHA-256 chain. `verifyHashChain()` recomputes every `payload_hash` and `entry_hash` from stored rows on read and `GET /api/projects/:id/verify-chain`.
+3. **Worker → Groq API:** Only `https://api.groq.com/openai/v1/chat/completions` and `['openai/gpt-oss-20b', 'openai/gpt-oss-120b']` are allowed (checked in CI by `scripts/check-providers.mjs`). Pass 1 receives redacted chunks (≤ 14,000 chars) and sealed hypotheses; Pass 2 (critic) receives **only** verified quotes, sealed priors, posteriors, and bias counts — never raw transcripts. Neither model can call external tools or send messages.
+4. **Verifier → Decision surface:** No claim is stored unless the hypothesis is sealed, the quote matches the cited turn verbatim (after NFKC/case/quote/whitespace normalization), and the turn is not an interviewer turn. `enforceEvidenceGuard()` caps hypothetical `"I would pay"` wording down to `Preference (1×)` even if a model proposes `Commitment`. Rejected proposals are preserved in `dropped_quotes` for inspection.
+5. **Key handling:** Optional BYOK Groq keys require an explicit billing-disabled confirmation checkbox, remain solely in browser and transient queued-job memory, and are cleared upon completion, terminal failure, or project deletion. Optional server-side `GROQ_API_KEY` is capped by per-IP hourly and global daily limits.
 
-## Current deployment boundary
+## Single-Instance Deployment Boundary
 
-This repository is a single-process, single-instance deployment using SQLite and local disk. The API and worker share a process. This is intentionally simpler than the PRD's proposed PostgreSQL/Redis architecture and is not horizontally scalable. A production multi-instance deployment needs shared persistence and queueing, distributed rate limits, TLS, monitored backups, and managed secrets. The repository does not claim those deployment properties.
-
-## Data lifecycle
-
-```mermaid
-sequenceDiagram
-  participant U as User browser
-  participant A as Plumbline API
-  participant D as SQLite
-  participant M as Optional model provider
-  U->>U: Paste transcript and inspect redaction preview
-  U->>A: Submit redacted preview after consent
-  A->>D: Store redacted transcript and idempotent job
-  D->>A: Worker claims queued job
-  A->>M: Optional redacted transcript + hypotheses, using BYOK
-  M-->>A: Structured candidate claims
-  A->>A: Verify quote, classify, score, discard invalid proposals
-  A->>D: Store verified claims and audit record
-  U->>A: Review contradictions and export memo
-  A->>D: Delete project now or during 30-day retention cleanup
-```
+API, worker loop, and SQLite WAL run in one non-root Node.js 22 container (`Dockerfile`, `compose.yaml`, `render.yaml`). This fits free-tier single-instance hosting and controlled pilots; multi-replica horizontal scaling would require PostgreSQL, a shared queue, and distributed rate limiting.

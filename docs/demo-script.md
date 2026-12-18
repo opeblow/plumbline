@@ -1,16 +1,13 @@
-# Three-minute demo script
+# Three-Minute Demo Script (Target: 2:45)
 
-This is a recording plan, not a claim that a video or study has already been produced. Use the bundled synthetic sample unless every real participant has given informed permission for recording and model processing.
+Stay strictly under the **3:00 Devpost cap**. Record at 1080p using the synthetic guided sample + one fresh upload (never show your Groq API key or real personal data on screen!). Add captions before uploading to YouTube/Vimeo.
 
-| Time | Show | Narration |
+| Time | Screen / Action | What to say |
 | --- | --- | --- |
-| 0:00-0:15 | Landing page, then sample | "Founders do not need another summary. They need a way to notice when the evidence disagrees with their plan." |
-| 0:15-0:40 | Hypotheses | Register a prediction and confidence; show the sealed hash-chain entry before moving to interviews. |
-| 0:40-1:05 | Interview library and upload flow | Show allowed text formats, consent, and redaction preview. Explain local rules and optional BYOK. |
-| 1:05-1:35 | Evidence ledger | Show exact source quote and turn link; begin with contradictions and show evidence class/weight. |
-| 1:35-2:00 | Human checkpoint | Show export blocked; accept or dispute a contradiction with a written reason. Do not skip review time in any measured study. |
-| 2:00-2:25 | Decision memo | Export/unlock the memo, show uncertainty interval, click a source quote to highlight the transcript, and show the founder note. |
-| 2:25-2:45 | Settings | Show deletion/retention, audit trail, and actual recorded model calls/tokens (or explain zero provider calls for local rules). |
-| 2:45-3:00 | Limits and close | State that the sample is synthetic, model classifications can be wrong, and no pivot decision is made by the app. |
-
-Speak slowly, caption the video, keep secrets and real identifiers out of frame, and verify the final recording length. If a provider or worker failure is demonstrated, label the injected condition and show that no duplicate claims were stored.
+| **0:00–0:18** | Landing page → click **Explore a guided sample** | "Founders don’t need another meeting summary — they need a tool that stops them from fooling themselves. Plumbline is a frugal, two-pass AI agent on free open-weight models that turns customer interviews into verified evidence and keeps every decision with the founder." |
+| **0:18–0:42** | **Overview** (point out `Recorded Groq replay · 0 live calls · $0.00`, credible intervals) → **Hypotheses** | "Before uploading any interview, we pre-register what we believe and seal it into an append-only SHA-256 hash chain — recomputed and verified on every load so you can’t rewrite history after seeing the data." |
+| **0:42–1:12** | **Interviews** (show `2` redactions, open **Add interview** on a quick test project, click **Preview redactions**, tick **Plant a fake quote**, submit) | "Upload TXT, MD, VTT, or SRT. Plumbline masks emails, phones, and distinct speakers while preserving ISO dates, and requires consent. I’ll tick ‘Plant a fake quote’ and submit — Pass 1 runs `openai/gpt-oss-20b` on Groq’s free tier, chunked under the 8,000 TPM limit." |
+| **1:12–1:42** | **Evidence ledger** (show **Dropped quotes** drawer, then contradictions ranked first, click **View source** to jump to highlighted turn) | "Every proposed quote must match its cited interviewee turn verbatim — our planted $50,000 fake quote was caught and dropped before scoring. A deterministic Mom-Test guard also prevents polite ‘I would pay’ hypotheticals from counting as commitments. Contradictions always appear first, and every quote jumps right to its highlighted line." |
+| **1:42–2:08** | **Decision memo** (show **Print / PDF** and **Export Markdown** locked) → back to ledger → accept 2 contradictions, dispute 1 with a 10+ char note | "Here’s the mandatory human checkpoint: both Markdown export and PDF print stay locked until you accept or dispute every contradiction with a written reason. And the posterior shows both all verified evidence and the sensitivity excluding disputed claims." |
+| **2:08–2:32** | **Decision memo** (scroll to **Devil’s-advocate critique** `gpt-oss-120b`, save “change my mind” note, click **Export Markdown**) | "Pass 2 runs `openai/gpt-oss-120b` as a devil’s-advocate critic on verified quotes only — never raw transcripts — giving us the strongest counter-case, fragile assumptions, and a disconfirming experiment. Plus a deterministic bias audit caught our leading question." |
+| **2:32–2:48** | **Settings** (point out token table & `Download AI disclosure`) | "Every model call is logged — our full 3-interview + critic run was 4 calls, 4,465 tokens, 4.9 seconds, and $0.00. All sample transcripts are synthetic, and Plumbline never decides whether to pivot — you do." |

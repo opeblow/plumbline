@@ -7,8 +7,12 @@ services:
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 8787
+      TRUST_PROXY: ${TRUST_PROXY:-false}
       PLUMBLINE_DB: /app/data/plumbline.sqlite
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8787}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      DEMO_GROQ_LIMIT_PER_HOUR: ${DEMO_GROQ_LIMIT_PER_HOUR:-12}
+      DEMO_GROQ_DAILY_CAP: ${DEMO_GROQ_DAILY_CAP:-60}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}

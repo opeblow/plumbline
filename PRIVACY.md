@@ -1,6 +1,6 @@
 # Privacy Notice
 
-**Last updated: December 11, 2026**
+**Last updated: December 18, 2026**
 
 This notice explains what the Plumbline software stores and sends. A self-hosted operator is responsible for the deployment, access controls, backups, and any legal notices needed for its use. Plumbline is a research and product-discovery aid, not a source of verified facts about a person.
 
@@ -21,7 +21,7 @@ Plumbline does not fetch URLs found in transcripts and does not contact intervie
 
 ## Redaction and accuracy
 
-Redaction detects common email addresses, URLs, phone numbers, and full names in speaker labels. It does not reliably detect names or other identifiers inside transcript sentences, all address or account identifiers, sensitive attributes, or every locale's phone format. Inspect and edit the preview. Do not upload information you are not authorized to process.
+Redaction detects common email addresses, URLs, phone numbers (preserving ISO dates like `2026-11-20`), and full names in speaker labels (`[SPEAKER 1]`, `[SPEAKER 2]`, including WebVTT `<v Name>` tags). It does not reliably detect names or other identifiers inside transcript sentences, all address or account identifiers, sensitive attributes, or every locale's phone format. Inspect the preview and edit the transcript box above before submitting. Do not upload information you are not authorized to process.
 
 Models may misclassify evidence, omit relevant claims, or fail on slang, non-native English, poor transcription, sarcasm, and cultural differences. Quote verification ensures a displayed quote matches stored source text; it does not ensure the interpretation is correct or that the speaker's statement is true. Human review is required.
 
@@ -33,7 +33,7 @@ The browser holds the unredacted draft only while the upload form remains open. 
 
 ## Cookies and account access
 
-Plumbline uses a random session cookie marked HttpOnly, SameSite=Lax, and Secure in production. The server stores a hash of the session token and its owner association. Session cookies expire after 30 days. Email sign-in links are single-use and expire after 15 minutes.
+Plumbline uses a random session cookie marked HttpOnly, SameSite=Lax, and Secure when served over HTTPS (or behind a reverse proxy setting `x-forwarded-proto: https`). The server stores a hash of the session token and its owner association. Session cookies expire after 30 days. Email sign-in links are single-use and expire after 15 minutes, and migrate guest projects only when opened in the same browser session.
 
 ## Your choices
 
